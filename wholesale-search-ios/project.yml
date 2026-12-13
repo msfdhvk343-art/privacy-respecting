@@ -1,0 +1,43 @@
+name: WholesaleSearch
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  WholesaleSearch:
+    type: application
+    platform: iOS
+    sources:
+      - path: WholesaleSearch
+        excludes:
+          - "Web/**"
+      - path: WholesaleSearch/Web
+        type: folder
+        buildPhase: resources
+    info:
+      path: WholesaleSearch/Info.plist
+      properties:
+        CFBundleDisplayName: Wholesale
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: Take a photo of a barcode to search for that product.
+        NSPhotoLibraryUsageDescription: Pick a photo of a barcode to search for that product.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.wholesalesearch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic

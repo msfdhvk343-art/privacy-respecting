@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wholesale Search</title>
+<style>
+  :root {
+    --bg: #f3f4f7; --card: #ffffff; --fg: #17191f; --muted: #5d6270; --line: #dcdfe6;
+    --accent: #2b5fd9; --parfetts: #c8001a; --booker: #e2540f; --bestway: #003b7a; --chip: #e6ebf7;
+    --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Arial, sans-serif;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg: #12141a; --card: #1c1f27; --fg: #eceef3; --muted: #a2a7b4; --line: #2e323d;
+    --accent: #7ea2ff; --parfetts: #e0283f; --booker: #f06a28; --bestway: #1f5fa8; --chip: #262c3b; } }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px;
+         padding-top: env(safe-area-inset-top, 0px);
+         padding-bottom: env(safe-area-inset-bottom, 0px);
+         padding-left: max(16px, env(safe-area-inset-left, 0px));
+         padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  main { max-width: 520px; margin: 0 auto; padding-block: 24px 40px; display: flex; flex-direction: column; gap: 20px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+
+  form { display: flex; gap: 8px; }
+  #q { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 14px; border-radius: 12px;
+       border: 2px solid var(--line); background: var(--card); color: var(--fg); outline: none; -webkit-appearance: none; }
+  #q:focus { border-color: var(--accent); }
+  #go { font: inherit; font-weight: 600; font-size: 17px; padding: 0 18px; border: 0; border-radius: 12px;
+        background: var(--accent); color: #fff; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { #go { color: #0e1630; } }
+
+  .scan { display: flex; align-items: center; justify-content: center; flex: none; width: 52px; border-radius: 12px;
+          background: var(--chip); color: var(--fg); cursor: pointer; }
+  .scanmsg { margin: -8px 0 0; font-size: 14px; color: var(--muted); }
+  .results { display: flex; flex-direction: column; gap: 10px; }
+  .label { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0; }
+  .store { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+           padding: 18px; border-radius: 14px; color: #fff; text-decoration: none; min-height: 68px; }
+  .store.p { background: var(--parfetts); } .store.b { background: var(--booker); } .store.w { background: var(--bestway); }
+  .store strong { font-size: 19px; display: block; }
+  .store span { font-size: 14px; opacity: 0.9; overflow-wrap: anywhere; }
+  .store .arrow { font-size: 24px; flex: none; }
+  .store > div { min-width: 0; }
+
+  .recent { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 999px; border: 0;
+          background: var(--chip); color: var(--fg); cursor: pointer; }
+  .tip { font-size: 14px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--line); padding-top: 16px; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Wholesale Search</h1>
+    <p class="sub">Type once, then check Parfetts, Booker and Bestway.</p>
+  </div>
+
+  <form id="f">
+    <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="e.g. coca cola 330ml">
+    <label class="scan" for="photo" title="Scan a barcode" aria-label="Scan a barcode">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
+    </label>
+    <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+    <button id="go" type="submit">Search</button>
+  </form>
+  <p class="scanmsg" id="scanMsg" hidden></p>
+
+  <section class="results" id="results" aria-live="polite" hidden>
+    <p class="label" id="resLabel"></p>
+    <a class="store p" id="lp" href="#">
+      <div><strong>Parfetts</strong><span id="sp"></span></div><span class="arrow">›</span>
+    </a>
+    <a class="store b" id="lb" href="#">
+      <div><strong>Booker</strong><span id="sb"></span></div><span class="arrow">›</span>
+    </a>
+    <a class="store w" id="lw" href="#">
+      <div><strong>Bestway</strong><span id="sw"></span></div><span class="arrow">›</span>
+    </a>
+  </section>
+
+  <section>
+    <p class="label">Recent searches</p>
+    <div class="recent" id="recent"></div>
+  </section>
+
+  <p class="tip">Tap the barcode button to take a photo of a barcode; it fills in the number for you. Tap a store to open its results in Safari, then come back here and tap the next one to compare. To see your prices, log in to Parfetts and Booker in Safari once; they remember you.</p>
+</main>
+
+<script src="zxing.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const urls = {
+    lp: q => "https://online.parfetts.co.uk/search?q=" + encodeURIComponent(q),
+    lb: q => "https://www.booker.co.uk/products/product-search?keywords=" + encodeURIComponent(q),
+    lw: q => "https://www.bestwaywholesale.co.uk/search?w=" + encodeURIComponent(q)
+  };
+  const KEY = "ws-recent";
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } };
+  const save = l => { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} };
+
+  function setQuery(q) {
+    for (const id in urls) $(id).href = urls[id](q);
+    $("sp").textContent = $("sb").textContent = $("sw").textContent = "Search “" + q + "”";
+    $("resLabel").textContent = "Results for “" + q + "”";
+    $("results").hidden = false;
+  }
+  function renderRecent() {
+    const el = $("recent"); el.innerHTML = "";
+    const list = load();
+    const items = list.length ? list : ["coca cola", "milk", "red bull", "walkers crisps"];
+    items.forEach(t => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = t;
+      b.onclick = () => { $("q").value = t; submit(); };
+      el.appendChild(b);
+    });
+  }
+  function submit() {
+    const q = $("q").value.trim(); if (!q) return;
+    setQuery(q);
+    save([q, ...load().filter(x => x !== q)].slice(0, 12));
+    renderRecent();
+    $("q").blur();
+  }
+  $("f").addEventListener("submit", e => { e.preventDefault(); submit(); });
+  $("q").addEventListener("input", () => { const q = $("q").value.trim(); if (q) setQuery(q); });
+  renderRecent();
+  const last = load()[0];
+  if (last) { $("q").value = last; setQuery(last); }
+
+  // ----- barcode from a photo -----
+  function say(t) { const m = $("scanMsg"); m.textContent = t; m.hidden = !t; }
+  function loadImage(file) {
+    return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = URL.createObjectURL(file); });
+  }
+  async function decodePhoto(file) {
+    if (!window.ZXing) throw new Error("reader not loaded");
+    const img = await loadImage(file);
+    const hints = new Map();
+    const F = ZXing.BarcodeFormat;
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.ITF]);
+    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    const reader = new ZXing.MultiFormatReader(); reader.setHints(hints);
+    for (const maxSide of [1200, 1800, 800]) {
+      for (const rotate of [false, true]) {
+        const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.round(img.width * s), h = Math.round(img.height * s);
+        const c = document.createElement("canvas");
+        c.width = rotate ? h : w; c.height = rotate ? w : h;
+        const g = c.getContext("2d");
+        if (rotate) { g.translate(h, 0); g.rotate(Math.PI / 2); }
+        g.drawImage(img, 0, 0, w, h);
+        try {
+          const lum = new ZXing.HTMLCanvasElementLuminanceSource(c);
+          const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
+          return reader.decode(bmp).getText();
+        } catch (e) { /* not found at this size, try next */ }
+      }
+    }
+    return null;
+  }
+  $("photo").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    say("Reading barcode…");
+    try {
+      const code = await decodePhoto(file);
+      if (!code) { say("Couldn't read a barcode in that photo. Try again closer, with the barcode flat and in focus."); return; }
+      $("q").value = code; submit();
+      say("Scanned " + code + ". Tap a store below.");
+    } catch (err) {
+      say("Couldn't read that photo. Please try again.");
+    }
+  });
+</script>
+</body>
+</html>
