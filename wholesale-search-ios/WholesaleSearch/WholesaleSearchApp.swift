@@ -18,8 +18,11 @@ struct WebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        // The page's barcode button calls window.webkit.messageHandlers.scan.postMessage(null)
+        config.userContentController.add(context.coordinator, name: "scan")
         config.websiteDataStore = .default()   // keeps "recent searches" between launches
         let webView = WKWebView(frame: .zero, configuration: config)
+        context.coordinator.webView = webView
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.isOpaque = false
@@ -36,7 +39,23 @@ struct WebView: UIViewRepresentable {
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+        weak var webView: WKWebView?
+
+        // Open the live camera scanner and send the number back to the page.
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "scan", let webView,
+                  let top = webView.window?.rootViewController?.topMost else { return }
+            let scanner = BarcodeScannerViewController()
+            scanner.modalPresentationStyle = .fullScreen
+            scanner.onResult = { [weak webView] code in
+                guard let code, let data = try? JSONSerialization.data(withJSONObject: [code]),
+                      let json = String(data: data, encoding: .utf8) else { return }
+                webView?.evaluateJavaScript("window.scanned(\(json)[0])")
+            }
+            top.present(scanner, animated: true)
+        }
+
         private func openExternally(_ url: URL) {
             UIApplication.shared.open(url)
         }
@@ -62,4 +81,8 @@ struct WebView: UIViewRepresentable {
             return nil
         }
     }
+}
+
+private extension UIViewController {
+    var topMost: UIViewController { presentedViewController?.topMost ?? self }
 }

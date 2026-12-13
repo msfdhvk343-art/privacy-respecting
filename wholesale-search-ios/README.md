@@ -1,9 +1,10 @@
 # Wholesale Search (iOS)
 
-Native iOS wrapper for the Wholesale Search page: type a product (or photograph a
-barcode) and jump to the matching search on Parfetts, Booker and Bestway. Store
-links open in Safari so your wholesaler logins keep working. The barcode
-reader (ZXing) is bundled, so scanning works without loading anything from a CDN.
+Native iOS wrapper for the Wholesale Search page: type a product (or scan a barcode
+with the live camera scanner) and jump to the matching search on Parfetts, Booker
+and Bestway. Store links open in Safari so your wholesaler logins keep working.
+The scanner is native (AVFoundation): it reads EAN-13/8, UPC-E, ITF, Code 128/39/93
+and QR codes, has a torch button, and searches as soon as it sees a code.
 
 ## Getting the .ipa
 

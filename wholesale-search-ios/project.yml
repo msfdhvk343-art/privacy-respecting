@@ -31,8 +31,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSCameraUsageDescription: Take a photo of a barcode to search for that product.
-        NSPhotoLibraryUsageDescription: Pick a photo of a barcode to search for that product.
+        NSCameraUsageDescription: Scan a product barcode to search the wholesalers for it.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:

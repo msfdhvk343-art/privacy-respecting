@@ -34,7 +34,7 @@
         background: var(--accent); color: #fff; cursor: pointer; }
   @media (prefers-color-scheme: dark) { #go { color: #0e1630; } }
 
-  .scan { display: flex; align-items: center; justify-content: center; flex: none; width: 52px; border-radius: 12px;
+  .scan { font: inherit; border: 0; display: flex; align-items: center; justify-content: center; flex: none; width: 52px; border-radius: 12px;
           background: var(--chip); color: var(--fg); cursor: pointer; }
   .scanmsg { margin: -8px 0 0; font-size: 14px; color: var(--muted); }
   .results { display: flex; flex-direction: column; gap: 10px; }
@@ -62,10 +62,9 @@
 
   <form id="f">
     <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="e.g. coca cola 330ml">
-    <label class="scan" for="photo" title="Scan a barcode" aria-label="Scan a barcode">
+    <button class="scan" id="scan" type="button" title="Scan a barcode" aria-label="Scan a barcode">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
-    </label>
-    <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+    </button>
     <button id="go" type="submit">Search</button>
   </form>
   <p class="scanmsg" id="scanMsg" hidden></p>
@@ -88,10 +87,9 @@
     <div class="recent" id="recent"></div>
   </section>
 
-  <p class="tip">Tap the barcode button to take a photo of a barcode; it fills in the number for you. Tap a store to open its results in Safari, then come back here and tap the next one to compare. To see your prices, log in to Parfetts and Booker in Safari once; they remember you.</p>
+  <p class="tip">Tap the barcode button and point the camera at a barcode; it searches for it straight away. Tap a store to open its results in Safari, then come back here and tap the next one to compare. To see your prices, log in to Parfetts and Booker in Safari once; they remember you.</p>
 </main>
 
-<script src="zxing.min.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   const urls = {
@@ -133,51 +131,17 @@
   const last = load()[0];
   if (last) { $("q").value = last; setQuery(last); }
 
-  // ----- barcode from a photo -----
+  // ----- live barcode scanner (native camera in the iOS app) -----
   function say(t) { const m = $("scanMsg"); m.textContent = t; m.hidden = !t; }
-  function loadImage(file) {
-    return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = URL.createObjectURL(file); });
-  }
-  async function decodePhoto(file) {
-    if (!window.ZXing) throw new Error("reader not loaded");
-    const img = await loadImage(file);
-    const hints = new Map();
-    const F = ZXing.BarcodeFormat;
-    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.ITF]);
-    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-    const reader = new ZXing.MultiFormatReader(); reader.setHints(hints);
-    for (const maxSide of [1200, 1800, 800]) {
-      for (const rotate of [false, true]) {
-        const s = Math.min(1, maxSide / Math.max(img.width, img.height));
-        const w = Math.round(img.width * s), h = Math.round(img.height * s);
-        const c = document.createElement("canvas");
-        c.width = rotate ? h : w; c.height = rotate ? w : h;
-        const g = c.getContext("2d");
-        if (rotate) { g.translate(h, 0); g.rotate(Math.PI / 2); }
-        g.drawImage(img, 0, 0, w, h);
-        try {
-          const lum = new ZXing.HTMLCanvasElementLuminanceSource(c);
-          const bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
-          return reader.decode(bmp).getText();
-        } catch (e) { /* not found at this size, try next */ }
-      }
-    }
-    return null;
-  }
-  $("photo").addEventListener("change", async e => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    say("Reading barcode…");
-    try {
-      const code = await decodePhoto(file);
-      if (!code) { say("Couldn't read a barcode in that photo. Try again closer, with the barcode flat and in focus."); return; }
-      $("q").value = code; submit();
-      say("Scanned " + code + ". Tap a store below.");
-    } catch (err) {
-      say("Couldn't read that photo. Please try again.");
-    }
+  $("scan").addEventListener("click", () => {
+    const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.scan;
+    if (h) { say(""); h.postMessage(null); }
+    else say("The barcode scanner works in the Wholesale app.");
   });
+  window.scanned = code => {
+    $("q").value = code; submit();
+    say("Scanned " + code + ". Tap a store below.");
+  };
 </script>
 </body>
 </html>
