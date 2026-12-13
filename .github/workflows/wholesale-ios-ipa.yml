@@ -1,0 +1,59 @@
+name: Build Wholesale Search iOS app (.ipa)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "wholesale-search-ios/**"
+      - ".github/workflows/wholesale-ios-ipa.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: wholesale-search-ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app (unsigned)
+        run: |
+          xcodebuild \
+            -project WholesaleSearch.xcodeproj \
+            -scheme WholesaleSearch \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/WholesaleSearch.app out/Payload/
+          cd out && zip -qry WholesaleSearch-unsigned.ipa Payload && ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WholesaleSearch-unsigned-ipa
+          path: wholesale-search-ios/out/WholesaleSearch-unsigned.ipa
+
+      - name: Publish to a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="wholesale-ios-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" out/WholesaleSearch-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Wholesale Search iOS build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsigned .ipa. Install with AltStore or Sideloadly, which sign it with your Apple ID."
